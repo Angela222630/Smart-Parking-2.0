@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智慧停車場 2.0｜即時監控</title>
+<link rel="stylesheet" href="style.css">
+<header><nav><strong><b>P</b> 智慧停車場</strong><button id="home" aria-current="page">▣　即時監控</button><button id="historyTab">歷史紀錄</button><button id="config">系統設定</button></nav></header>
+<div id="warning" role="alert"></div>
+<main id="monitor">
+<aside>
+<h2>車牌辨識 <small>1 秒＝1 分鐘</small></h2>
+<div class="pair modes"><button id="manual" aria-pressed="true">手動輸入</button><button id="camera" aria-pressed="false">鏡頭辨識</button></div>
+<div id="typing">
+<input id="plate" maxlength="9" aria-label="車牌" value="ABC-1234" placeholder="輸入車牌">
+<div class="pair"><button id="random">⤨ 隨機產生</button><button id="clear">清除</button></div>
+<div class="pair actions"><button id="enter">↪ 進場</button><button id="leave">出場 ↗</button></div>
+</div>
+<div id="lens" hidden>
+<div class="pair"><button id="entry" aria-pressed="true">入口</button><button id="exit" aria-pressed="false">出口</button></div>
+<div id="view"><video id="video" muted playsinline></video><canvas hidden id="sample" width="800" height="500"></canvas><div id="target"></div></div>
+<output id="result" aria-live="polite">尚未啟動</output>
+<div id="review" hidden>
+  <label for="reviewPlate">確認車牌，可直接修改</label>
+  <input id="reviewPlate" maxlength="9" autocomplete="off" spellcheck="false" aria-describedby="reviewError">
+  <small id="reviewError" role="alert"></small>
+  <div class="pair"><button id="discard">取消</button><button id="approve">確認進場</button></div>
+</div>
+<button id="start">啟動攝影機</button>
+<div class="pair"><button id="pause" disabled>暫停</button><button id="stop" disabled>停止</button></div>
+<button id="again" disabled>重新辨識</button>
+<small>連續 3 次相同後請核對車牌，按確認才會送出。僅本機辨識，不保存影像。</small>
+<details><summary>無鏡頭測試</summary>
+<small>範例經確認後會實際操作停車資料。</small>
+<div class="pair"><select id="example" aria-label="範例車牌"><option>ABC-1234</option><option>KDF-5829</option><option>BCT-7362</option><option>1234-AB</option></select><button id="demo">載入範例</button></div></details>
+</div>
+<button id="pay">停車繳費</button>
+<footer id="rates"></footer>
+</aside>
+<section class="metrics" id="metrics"></section>
+<section id="map" aria-label="停車場俯視圖"></section>
+<div id="feedback"><div id="msg" role="status">輸入車牌或隨機產生，按進場開始。</div></div>
+<section class="queue"><h2>候車佇列</h2><div id="queue"></div></section>
+<section class="events"><h2>即時紀錄</h2><article id="log"></article></section>
+</main>
+<div id="historyPage" class="page" hidden>
+  <h1>今日營運 <small id="today"></small></h1>
+  <section class="metrics" aria-label="今日營運統計">
+    <div>今日營收<strong id="income"></strong></div>
+    <div>進場車次<strong id="entries"></strong></div>
+    <div>出場車次<strong id="exits"></strong></div>
+    <div>平均停車時間<strong id="average"></strong></div>
+  </section>
+  <p class="hint">依本機日期統計。營收包含今日收到的停車費與補繳款，平均時間只計今日離場車輛。</p>
+  <section>
+    <h2>離場紀錄 <small id="matches" role="status"></small></h2>
+    <div class="filters">
+      <label>搜尋車牌<input id="search" type="search" placeholder="輸入完整或部分車牌" maxlength="9" autocomplete="off"></label>
+      <label>排序方式<select id="order">
+        <option value="latest">最近離場優先</option>
+        <option value="duration-desc">停車時間｜長到短</option>
+        <option value="duration-asc">停車時間｜短到長</option>
+        <option value="paid-desc">實收金額｜高到低</option>
+        <option value="paid-asc">實收金額｜低到高</option>
+      </select></label>
+    </div>
+    <div class="tableWrap">
+      <table><thead><tr><th>車牌</th><th>車位</th><th>進場時間</th><th>離場時間</th><th>停車時長</th><th>付款方式</th><th>實收金額</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+    </div>
+    <p id="empty"></p>
+  </section>
+</div>
+<div id="settingsPage" class="page" hidden>
+  <h1>系統設定</h1>
+  <section>
+    <h2>停車費率</h2>
+    <p id="currentRates" class="hint"></p>
+    <form id="rateForm" novalidate>
+      <div class="fields">
+        <label>每小時費率（元）<input id="rrate" type="number" min="0" max="99999" required></label>
+        <label>免費時間（分鐘）<input id="rfree" type="number" min="0" max="1440" required></label>
+        <label>每日上限（元）<input id="rcap" type="number" min="0" max="99999" required></label>
+        <label>繳費寬限（分鐘）<input id="rgrace" type="number" min="0" max="99999" required></label>
+      </div>
+      <p class="hint">新費率只套用於之後入場的車輛。首次結算每 24 小時封頂，免費時間只扣一次。繳費後超過寬限，每小時另計，不足一小時進位，不受每日上限限制。補繳後重設寬限，設為 0 時結算後立即出場。模擬時間為 1 秒等於 1 分鐘。</p>
+      <div class="rateActions">
+        <button id="restoreDefaults" type="button">回復預設</button>
+        <button id="revert" type="button">取消修改</button>
+        <button id="saveRates">儲存設定</button>
+      </div>
+      <p id="rateStatus" role="status"></p>
+    </form>
+  </section>
+</div>
+<dialog id="panel"><h2 id="title"></h2><p id="bodyText"></p><div id="fields"></div><nav><button id="cancel">取消</button><button class="primary" id="confirm">確認</button></nav></dialog>
+<script src="app.js"></script>
+<script src="parking.js"></script>
+<script src="webcam.js"></script>
+<script src="history.js"></script>
+</html>
